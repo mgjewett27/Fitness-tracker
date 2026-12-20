@@ -10,7 +10,18 @@ export const DEFAULT_MACHINES = [
 ];
 
 function empty() {
-  return { checks: {}, weights: {}, sessions: [], machines: [...DEFAULT_MACHINES] };
+  return {
+    checks: {}, weights: {}, sessions: [], machines: [...DEFAULT_MACHINES],
+    // Engagement features
+    checkins: {},      // { sundayKey: { energy, busy, slipped: [], note, suggestion, applied } }
+    weekMode: {},      // { mondayKey: 'ease' }  lighter week: walks become optional
+    extras: {},        // { mondayKey: 'text' }  one extra habit for that week
+    shifts: [],        // [{ from: mondayKey, days: +7 | -7 }]  phase held back or started early
+    walkExtra: {},     // { dayKey: minutes }  walking outside the checklist
+    measurements: {},  // { dayKey: { waist, chest, hips, arm, thigh, photo } }
+    milestone: null,   // { date, label, goals: [{ id, text, reward, done }] }  stays on this phone
+    nudges: false,     // phone notification after 3 quiet days
+  };
 }
 
 export function load() {
