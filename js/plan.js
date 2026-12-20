@@ -132,3 +132,27 @@ export function itemsFor(key) {
   }
   return items;
 }
+
+// Monday and Sunday of the Mon-Sun week holding `key`.
+export function mondayOf(key) {
+  const dow = fromKey(key).getDay();
+  return addDays(key, -((dow + 6) % 7));
+}
+export function sundayOf(key) {
+  return addDays(mondayOf(key), 6);
+}
+
+// The weekly check-in can hold a phase back a week or start the next one early.
+// shifts: [{ from: 'YYYY-MM-DD', days }], days always a multiple of 7 so weekdays line up.
+// Returns the date on the original plan calendar that `key` now follows.
+export function planDateFor(key, shifts = []) {
+  const total = shifts.filter((s) => s.from <= key).reduce((n, s) => n + s.days, 0);
+  return total ? addDays(key, -total) : key;
+}
+
+// Minutes of walking a checked item stands for.
+export function walkMinutes(itemId, phaseId) {
+  if (itemId === 'walk1' || itemId === 'walk2') return phaseId >= 2 ? 15 : 10;
+  if (itemId === 'cardio') return 30;
+  return 0;
+}
