@@ -1,8 +1,8 @@
 // Offline support: serve the app shell from cache, update it in the background.
-const CACHE = 'ft-v2';
+const CACHE = 'ft-v3';
 const META = 'ft-meta'; // written by the app: { last: 'YYYY-MM-DD', nudges: bool }
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icon.svg',
-  'js/app.js', 'js/plan.js', 'js/stats.js', 'js/store.js', 'js/engage.js'];
+  'js/app.js', 'js/plan.js', 'js/stats.js', 'js/store.js', 'js/engage.js', 'js/food.js'];
 const QUIET_DAYS = 3;
 
 self.addEventListener('install', (e) => {
