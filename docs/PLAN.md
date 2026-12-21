@@ -32,6 +32,14 @@ once 2 sets of 12 feel easy.
 
 Beef jerky, light popcorn, pickles, string cheese, roasted chickpeas, edamame.
 
+## Quick lunches (all phases)
+
+The app's Food tab plans five weekday lunches from Meijer and Costco staples and builds a shopping list
+by store. Gym days (Tue, Thu) only get lunches ready in 5 minutes. The current favorites stay: the Costco
+turkey Bolognese bowl as is, the deli sandwich with more meat and a pickle and carrots instead of chips,
+and the chicken pot pie as a once-a-week comfort lunch. Optional Sunday prep (taco turkey, or chicken,
+rice and veggie boxes) covers several lunches at once and leads into phase 4.
+
 ## Before January 4
 
 - Turn on step counting on the phone

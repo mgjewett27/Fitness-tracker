@@ -104,3 +104,27 @@ label.inline { display: flex; align-items: center; gap: .5rem; margin: .7rem 0 .
 .row.small label { flex: 1; }
 nav button { font-size: .9rem; }
 .goal .check.done > span:last-child { text-decoration: none; }
+/* Food */
+select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .5rem; min-width: 0; }
+.lunch-days { margin: .8rem 0 .4rem; }
+.lunch-day { display: grid; grid-template-columns: 3.2rem 1fr auto; align-items: center; gap: .5rem; padding: .4rem 0; border-top: 1px solid var(--line); }
+.lunch-day:first-child { border-top: 0; }
+.lunch-day.today .day { color: var(--brand); }
+.lunch-day .day { font-weight: 600; display: flex; flex-direction: column; line-height: 1.1; }
+.lunch-day .day em { font-style: normal; font-size: .7rem; color: var(--brand); text-transform: uppercase; letter-spacing: .04em; }
+.lunch-day select { width: 100%; }
+.lunch-day .pin { color: var(--brand); font-size: .7rem; }
+.hero .row { margin-top: .5rem; }
+.eyebrow.store { margin-top: .8rem; }
+h3 .muted { font-weight: 400; margin-left: .3rem; }
+.chips button small { color: var(--muted); font-size: .75rem; margin-left: .2rem; }
+.chips button.on small { color: inherit; opacity: .8; }
+.meal summary { display: flex; justify-content: space-between; align-items: center; gap: .5rem; list-style: none; padding: .2rem 0; }
+.meal summary::-webkit-details-marker { display: none; }
+.meal p { margin: .4rem 0; }
+.meal .star { color: var(--brand); font-size: 1.2rem; }
+.card.mini .meal-name { font-size: 1.05rem; color: var(--ink); }
+.stack-form .grow { flex: 1; }
+.stack-form .row label input, .stack-form .row label select { width: 100%; }
+#shop-form select { flex: none; }
+nav button { font-size: .82rem; }

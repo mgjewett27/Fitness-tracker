@@ -21,6 +21,12 @@ function empty() {
     measurements: {},  // { dayKey: { waist, chest, hips, arm, thigh, photo } }
     milestone: null,   // { date, label, goals: [{ id, text, reward, done }] }  stays on this phone
     nudges: false,     // phone notification after 3 quiet days
+    // Food
+    lunches: {},       // { mondayKey: { days: [mealId x5], picked: [weekday indexes chosen by hand], seed } }
+    shop: {},          // { mondayKey: { checked: { item: true }, extra: [{ store, item }] } }
+    snackPicks: [],    // snack ids to keep on the shopping list
+    favMeals: [],      // meal ids marked as favorites
+    myMeals: [],       // [{ id, name, store, minutes }]  lunches added by hand
   };
 }
 

@@ -4,6 +4,9 @@ import {
   lastActivity, daysQuiet, QUIET_DAYS, phaseReady, suggestCheckin, EXTRAS, SLIPPED,
   liftSeries, liftsMovingUp, MEASURES, measureChanges, GOAL_IDEAS, countdown,
 } from './engage.js';
+import {
+  STORES, SNACKS, KIND_LABEL, WEEKDAYS, GYM_DAYS, allMeals, mealById, gymFriendly, weekdayIndex, planWeekFor, suggestWeek, shoppingList,
+} from './food.js';
 import { load, save, exportJson, importJson } from './store.js';
 
 let data = load();
@@ -179,6 +182,7 @@ function renderToday() {
         </ul>
       </section>
       ${renderWeighIn(key)}
+      ${renderLunchToday(key)}
       ${renderCountdownMini(key)}`;
   }
   const items = itemsAt(key);
@@ -227,6 +231,7 @@ function renderToday() {
       </section>`
       )
       .join('')}
+    ${renderLunchToday(key)}
     ${renderCountdownMini(key)}
     <p class="muted center">Missed a day? Never miss twice. Just get the next one.</p>`;
 }
@@ -647,6 +652,158 @@ function renderProgress() {
     </section>`;
 }
 
+// ---------- Food ----------
+let foodWeek = null; // Monday of the week being planned; null = the default (this week, or next from Friday)
+let foodFilter = 'all';
+const storeName = (s) => STORES[s] || '';
+const mealStores = (m) => (m.custom ? [m.store] : [...new Set((m.buy || []).map(([s]) => s))]).filter(Boolean).map(storeName).join(' + ');
+
+function lunchWeek(mon) {
+  return data.lunches[mon] || null;
+}
+
+function planLunches(mon, { keepPicked = true } = {}) {
+  const cur = lunchWeek(mon);
+  const seed = ((cur && cur.seed) || Math.floor(Math.random() * 1e6)) + 1;
+  const picked = keepPicked && cur ? cur.picked || [] : [];
+  const days = suggestWeek({ favorites: data.favMeals, custom: data.myMeals, seed, prev: cur ? cur.days : [], locked: picked });
+  data.lunches[mon] = { days, picked, seed };
+  commit();
+}
+
+function shopFor(mon) {
+  data.shop[mon] = data.shop[mon] || { checked: {}, extra: [] };
+  return data.shop[mon];
+}
+
+function renderLunchToday(key) {
+  const i = weekdayIndex(key);
+  if (i < 0) return '';
+  const wk = lunchWeek(mondayOf(key));
+  const m = wk && mealById(wk.days[i], data.myMeals);
+  if (!m) {
+    return `<section class="card mini"><div class="muted">No lunches planned this week yet.</div><button class="link" data-goto="food">Plan this week's lunches &rarr;</button></section>`;
+  }
+  return `
+    <section class="card mini">
+      <p class="eyebrow">Lunch today${GYM_DAYS.includes(i) ? ' · gym day' : ''}</p>
+      <div><strong class="meal-name">${esc(m.name)}</strong> <span class="muted">${m.minutes} min</span></div>
+      ${m.how ? `<div class="muted">${esc(m.how)}</div>` : ''}
+      <button class="link" data-goto="food">Swap or see the week &rarr;</button>
+    </section>`;
+}
+
+function mealOptions(i, selected) {
+  const meals = allMeals(data.myMeals).filter((m) => !GYM_DAYS.includes(i) || gymFriendly(m));
+  return meals.map((m) => `<option value="${esc(m.id)}" ${m.id === selected ? 'selected' : ''}>${esc(m.name)} (${m.minutes} min)</option>`).join('');
+}
+
+function renderFood() {
+  const key = today();
+  const def = planWeekFor(key);
+  const mon = foodWeek || def;
+  const thisMon = mondayOf(key);
+  const wk = lunchWeek(mon);
+  const shop = data.shop[mon] || { checked: {}, extra: [] };
+  const list = shoppingList(wk ? wk.days : [], data.snackPicks, data.myMeals);
+  for (const x of shop.extra) if (!list[x.store].includes(x.item)) list[x.store].push(x.item);
+  const listCount = list.meijer.length + list.costco.length;
+  const left = [...list.meijer, ...list.costco].filter((x) => !shop.checked[x]).length;
+  const weekLabel = mon === thisMon ? 'This week' : mon === addDays(thisMon, 7) ? 'Next week' : `Week of ${short(mon)}`;
+
+  const filters = { all: 'All', gym: 'Gym day (5 min)', current: 'Your usuals', heat: 'Ready to heat', build: 'Put together', prep: 'Sunday prep', fav: 'Favorites' };
+  const shown = allMeals(data.myMeals).filter((m) =>
+    foodFilter === 'all' ? true
+      : foodFilter === 'gym' ? gymFriendly(m)
+        : foodFilter === 'current' ? m.current || m.custom
+          : foodFilter === 'fav' ? data.favMeals.includes(m.id)
+            : m.kind === foodFilter && !m.custom);
+
+  return `
+    <section class="card hero">
+      <p class="eyebrow">Lunch plan · ${weekLabel}</p>
+      <h2>${short(mon)} to ${short(addDays(mon, 4))}</h2>
+      <div class="row">
+        <button data-food-week="${addDays(mon, -7)}" aria-label="Previous week">&larr;</button>
+        <button data-food-week="${thisMon}" ${mon === thisMon ? 'disabled' : ''}>This week</button>
+        <button data-food-week="${addDays(thisMon, 7)}" ${mon === addDays(thisMon, 7) ? 'disabled' : ''}>Next week</button>
+        <button data-food-week="${addDays(mon, 7)}" aria-label="Following week">&rarr;</button>
+      </div>
+      ${wk ? `
+        <div class="lunch-days">
+          ${WEEKDAYS.map((d, i) => {
+            const m = mealById(wk.days[i], data.myMeals);
+            return `<label class="lunch-day ${addDays(mon, i) === key ? 'today' : ''}">
+              <span class="day">${d}${GYM_DAYS.includes(i) ? '<em>gym</em>' : ''}</span>
+              <select data-lunch-day="${i}" aria-label="${d} lunch">${m ? '' : '<option value="">Pick a lunch</option>'}${mealOptions(i, wk.days[i])}</select>
+              ${(wk.picked || []).includes(i) ? '<span class="pin" title="You picked this, shuffle keeps it">&#9679;</span>' : ''}
+            </label>`;
+          }).join('')}
+        </div>
+        <p class="muted">Tue and Thu only offer lunches you can have ready in 5 minutes. Lunches you pick by hand stay put when you shuffle.</p>
+        <div class="row">
+          <button class="primary" data-lunch="shuffle">Shuffle the rest</button>
+          <button data-lunch="reset">Start over</button>
+        </div>` : `
+        <p>Get five quick lunches for the week, with fast ones on gym days, then a shopping list split by store.</p>
+        <button class="primary wide" data-lunch="plan">Plan ${weekLabel.toLowerCase()}'s lunches</button>`}
+    </section>
+
+    <section class="card">
+      <h3>Shopping list ${listCount ? `<span class="muted">${left} of ${listCount} left</span>` : ''}</h3>
+      ${listCount ? Object.keys(STORES).filter((s) => list[s].length).map((s) => `
+        <p class="eyebrow store">${STORES[s]}</p>
+        ${list[s].sort().map((item) => `
+          <button class="check ${shop.checked[item] ? 'done' : ''}" data-shop-item="${esc(item)}" aria-pressed="${!!shop.checked[item]}">
+            <span class="box" aria-hidden="true"></span><span>${esc(item)}</span>
+          </button>`).join('')}`).join('') : '<p class="muted">Plan the week or pick a few snacks and the list fills in here.</p>'}
+      <form id="shop-form" class="row small">
+        <input id="shop-input" placeholder="Add an item" aria-label="Item to add" maxlength="60" />
+        <select id="shop-store" aria-label="Store">${Object.entries(STORES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <button type="submit">Add</button>
+      </form>
+      ${Object.keys(shop.checked).length ? '<button class="link" data-shop="clear">Uncheck everything</button>' : ''}
+    </section>
+
+    <section class="card">
+      <h3>Snacks to keep on hand</h3>
+      <p class="muted">Salty and crunchy, like Chex Mix and pretzels, but more filling. Picks stay on every week's list. Still out of a bowl, not the bag.</p>
+      <div class="chips">${SNACKS.map((s) => `<button type="button" data-snack="${s.id}" aria-pressed="${data.snackPicks.includes(s.id)}" class="${data.snackPicks.includes(s.id) ? 'on' : ''}">${esc(s.name)} <small>${STORES[s.store]}</small></button>`).join('')}</div>
+    </section>
+
+    <section class="card">
+      <h3>Lunch ideas</h3>
+      <div class="chips">${Object.entries(filters).map(([k, v]) => `<button type="button" data-food-filter="${k}" class="${foodFilter === k ? 'on' : ''}" aria-pressed="${foodFilter === k}">${v}</button>`).join('')}</div>
+      ${shown.length ? shown.map((m) => `
+        <details class="meal">
+          <summary>
+            <span><strong>${esc(m.name)}</strong><br><span class="muted">${m.minutes} min${gymFriendly(m) ? ' · gym day ok' : ''} · ${esc(m.custom ? 'Your lunch' : KIND_LABEL[m.kind])}${mealStores(m) ? ` · ${esc(mealStores(m))}` : ''}${m.protein === 'high' ? ' · high protein' : ''}</span></span>
+            ${data.favMeals.includes(m.id) ? '<span class="star" aria-label="Favorite">&#9733;</span>' : ''}
+          </summary>
+          ${m.how ? `<p>${esc(m.how)}</p>` : ''}
+          ${m.why ? `<p class="muted">${esc(m.why)}</p>` : ''}
+          ${m.buy && m.buy.length ? `<p class="muted"><strong>Buy:</strong> ${m.buy.map(([s, it]) => `${esc(it)} (${STORES[s]})`).join(', ')}</p>` : ''}
+          <div class="row">
+            <button data-fav="${esc(m.id)}">${data.favMeals.includes(m.id) ? 'Unfavorite' : 'Favorite'}</button>
+            ${m.custom ? `<button class="link" data-remove-meal="${esc(m.id)}">Remove</button>` : ''}
+          </div>
+        </details>`).join('') : '<p class="muted">Nothing here yet. Star a few lunches to see them under Favorites.</p>'}
+      <p class="muted">Favorites come up more often when you plan or shuffle. "High protein" is a rough guide; check the label for 20 g or more.</p>
+    </section>
+
+    <section class="card">
+      <h3>Add your own lunch</h3>
+      <form id="meal-form" class="stack-form">
+        <label>Lunch <input name="name" maxlength="50" required placeholder="e.g. Leftover Home Chef dinner"></label>
+        <div class="row">
+          <label class="grow">Store <select name="store">${Object.entries(STORES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}<option value="">Neither</option></select></label>
+          <label class="grow">Minutes <input name="minutes" type="number" inputmode="numeric" min="1" max="60" value="5" required></label>
+        </div>
+        <button type="submit" class="primary">Add lunch</button>
+      </form>
+    </section>`;
+}
+
 // ---------- Plan ----------
 function renderPlan() {
   const cur = phaseAt(today());
@@ -727,7 +884,7 @@ async function disableNudges() {
 }
 
 // ---------- Shell ----------
-const VIEWS = { today: renderToday, weight: renderWeight, gym: renderGym, progress: renderProgress, plan: renderPlan, checkin: renderCheckin };
+const VIEWS = { today: renderToday, weight: renderWeight, gym: renderGym, food: renderFood, progress: renderProgress, plan: renderPlan, checkin: renderCheckin };
 
 function render() {
   const msg = flash;
@@ -767,6 +924,29 @@ document.addEventListener('click', (e) => {
   else if (d.removeMachine) {
     const i = Number(d.removeMachine);
     if (confirm(`Remove ${data.machines[i]} from the list? Past sessions stay.`)) { data.machines.splice(i, 1); commit(); }
+  } else if (d.foodWeek) { foodWeek = d.foodWeek; render(); }
+  else if (d.lunch === 'plan' || d.lunch === 'shuffle') planLunches(foodWeek || planWeekFor(today()));
+  else if (d.lunch === 'reset') {
+    const mon = foodWeek || planWeekFor(today());
+    if (confirm('Clear this week\'s lunches, including ones you picked?')) { planLunches(mon, { keepPicked: false }); }
+  } else if (d.shopItem != null) {
+    const shop = shopFor(foodWeek || planWeekFor(today()));
+    if (shop.checked[d.shopItem]) delete shop.checked[d.shopItem]; else shop.checked[d.shopItem] = true;
+    commit();
+  } else if (d.shop === 'clear') { shopFor(foodWeek || planWeekFor(today())).checked = {}; commit(); }
+  else if (d.snack) {
+    data.snackPicks = data.snackPicks.includes(d.snack) ? data.snackPicks.filter((x) => x !== d.snack) : [...data.snackPicks, d.snack];
+    commit();
+  } else if (d.foodFilter) { foodFilter = d.foodFilter; render(); }
+  else if (d.fav) {
+    data.favMeals = data.favMeals.includes(d.fav) ? data.favMeals.filter((x) => x !== d.fav) : [...data.favMeals, d.fav];
+    commit();
+  } else if (d.removeMeal) {
+    if (confirm('Remove this lunch?')) {
+      data.myMeals = data.myMeals.filter((m) => m.id !== d.removeMeal);
+      data.favMeals = data.favMeals.filter((x) => x !== d.removeMeal);
+      commit();
+    }
   } else if (t.id === 'nudge-on') enableNudges();
   else if (t.id === 'nudge-off') disableNudges();
   else if (t.id === 'export') {
@@ -813,6 +993,21 @@ document.addEventListener('submit', (e) => {
     if (Object.keys(entry).length) data.measurements[today()] = entry; else delete data.measurements[today()];
     flash = Object.keys(entry).length ? 'Measurements saved.' : '';
     commit();
+  } else if (f.id === 'shop-form') {
+    const item = $('#shop-input').value.trim(), store = $('#shop-store').value;
+    if (!item || !STORES[store]) return;
+    const shop = shopFor(foodWeek || planWeekFor(today()));
+    if (!shop.extra.some((x) => x.item === item)) shop.extra.push({ store, item });
+    commit();
+  } else if (f.id === 'meal-form') {
+    const name = String(fd.get('name') || '').trim();
+    if (!name) return;
+    const minutes = Math.min(60, Math.max(1, Math.round(Number(fd.get('minutes')) || 5)));
+    const id = `my-${Date.now().toString(36)}`;
+    data.myMeals.push({ id, name, store: String(fd.get('store') || ''), minutes });
+    data.favMeals.push(id);
+    flash = `${name} added to your favorites. It'll come up when you plan or shuffle.`;
+    commit();
   } else if (f.id === 'gym-form') {
     const entries = data.machines.map((m, i) => ({
       machine: m,
@@ -831,6 +1026,16 @@ document.addEventListener('submit', (e) => {
 });
 
 document.addEventListener('change', async (e) => {
+  if (e.target.dataset && e.target.dataset.lunchDay != null) {
+    const i = Number(e.target.dataset.lunchDay);
+    const mon = foodWeek || planWeekFor(today());
+    const wk = data.lunches[mon];
+    if (!wk || !e.target.value) return;
+    wk.days[i] = e.target.value;
+    wk.picked = [...new Set([...(wk.picked || []), i])];
+    commit();
+    return;
+  }
   if (e.target.id !== 'import' || !e.target.files[0]) return;
   try {
     const next = importJson(await e.target.files[0].text());

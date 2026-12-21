@@ -10,6 +10,9 @@ average weight instead of a goal weight.
   never-miss-twice gym streak.
 - **Weight:** a quick daily weigh-in, the 7-day average and its change from last week, and a weekly chart.
 - **Gym:** logs sets, reps and weight per machine, with last session's numbers filled in.
+- **Food:** a lunch plan for the workweek built from quick Meijer and Costco meals (only 5-minute lunches
+  on Tue and Thu gym days), a shopping list split by store, better salty snacks to keep on hand, and a
+  library of lunch ideas you can favorite or add your own to. Today shows the day's planned lunch.
 - **Progress:** proof it's working besides the scale: a countdown to a date you pick with goals and
   rewards you choose, walking minutes per week, a chart for each lift, monthly tape measurements and
   photo reminders, and past weekly check-ins.
